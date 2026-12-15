@@ -29,7 +29,7 @@ SOURCE_URL ─crawler─▶ data/timetable.json ─copyTimetable─▶ APK asset
                                    └─ raw.githubusercontent.com/.../master/data/timetable.json ─▶ in-app update
 ```
 
-- `crawl.yml`: weekly (Mon 02:00 Colombo) + manual. `crawl` job has no write token (npm deps run there); separate `publish` job commits `data/timetable.json` only if changed.
+- `crawl.yml`: manual only (`workflow_dispatch`; schedule disabled — Cloudflare blocks GitHub-hosted runner IPs; run locally and commit `data/timetable.json`). `crawl` job has no write token (npm deps run there); separate `publish` job commits `data/timetable.json` only if changed.
 - `data/timetable.json` is generated — never hand-edit. Hand-kept overrides (aliases, province, lat/lng) → `data/stations-extra.json`, keyed by exact station name.
 - `app/build.gradle.kts` `copyTimetable` task copies `data/timetable.json` into generated assets.
 

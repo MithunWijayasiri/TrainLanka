@@ -13,7 +13,7 @@ Offline Sri Lankan train timetables for Android (minSdk 29). Kotlin + Jetpack Co
 | `data/timetable.json` | Generated timetable, never hand-edit | `.claude/rules/crawler-data.md` |
 | `data/stations-extra.json` | Hand-kept aliases, province/lat/lng overrides | `.claude/rules/crawler-data.md` |
 | `.github/workflows/app.yml` | PR checks: ktlint, Android lint, release build, APK artifact | `gradle-checks` skill |
-| `.github/workflows/crawl.yml` | Weekly crawl, commits timetable if changed | `.claude/rules/crawler-data.md` |
+| `.github/workflows/crawl.yml` | Manual crawl (schedule disabled; CI IPs blocked), commits timetable if changed | `.claude/rules/crawler-data.md` |
 | `.github/workflows/release.yml` | Manual release from master: typed version → signed `TrainLanka-v<version>.apk` on a GitHub release | — |
 | `.github/workflows/pages.yml` | Deploys `site/` to GitHub Pages on master | — |
 | `site/` | Static landing page; script points Download links (`data-apk`) at latest release APK via GitHub API, fallback = `releases/latest` page | — |

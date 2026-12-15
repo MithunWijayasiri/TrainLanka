@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { routeCode, stationCode, stopsCode, trainIdFromStationLink, trainIdFromStopsCode } from './codes.ts';
+import { routeCode, stationCode, stopsCode, trainIdFromStopsCode } from './codes.ts';
 import { get, requestsMade } from './http.ts';
 import { parseScheduleTypes, parseStationList, parseStationPage, parseStops } from './parse.ts';
 import { loadProvinces, provinceOf } from './province.ts';
@@ -50,9 +50,10 @@ for (const [i, s] of stationList.entries()) {
   const page = parseStationPage(await get(`/station/${stationCode(s.id)}/x`));
   if (page.phone) phones.set(s.id, page.phone);
   for (const t of page.trains) {
-    const unknownDay = t.days.find((d) => !KNOWN_DAYS.includes(d));
+    const days = [...new Set(t.days.flatMap((d) => (d === 'Daily' ? WEEKDAYS : [d])))];
+    const unknownDay = days.find((d) => !KNOWN_DAYS.includes(d));
     if (unknownDay) throw new Error(`Unknown running day "${unknownDay}" for train ${t.no}`);
-    const train = { id: trainIdFromStationLink(t.linkCode), no: t.no, from: stationId(t.from), to: stationId(t.to), days: t.days };
+    const train = { id: trainIdFromStopsCode(t.linkCode), no: t.no, from: stationId(t.from), to: stationId(t.to), days };
     const seen = trains.get(train.id);
     if (seen && JSON.stringify(seen) !== JSON.stringify(train)) {
       throw new Error(`Train ${train.no} differs between station pages: ${JSON.stringify(seen)} vs ${JSON.stringify(train)}`);

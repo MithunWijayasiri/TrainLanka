@@ -14,10 +14,10 @@ export type StationPageTrain = { linkCode: string; no: string; from: string; to:
 
 export function parseStationPage(html: string): { phone?: string; trains: StationPageTrain[] } {
   const $ = cheerio.load(html);
-  if (!$('.train-schedules').length) throw new Error('Station page has no .train-schedules section');
+  if (!$('.station-schedules').length) throw new Error('Station page has no .station-schedules section');
 
   const trains: StationPageTrain[] = [];
-  for (const tr of $('.train-schedules tbody tr').toArray()) {
+  for (const tr of $('.station-schedules tbody tr').toArray()) {
     const tds = $(tr).find('td');
     if (tds.length === 0) continue;
     if (tds.length !== 5) throw new Error(`Station row has ${tds.length} cells: ${$(tr).text()}`);
@@ -38,7 +38,7 @@ export function parseStationPage(html: string): { phone?: string; trains: Statio
     });
   }
 
-  const phone = $('body').text().match(/Contact:\s*(\d{9,10})/)?.[1];
+  const phone = $('a[href^="tel:"]').attr('href')?.match(/^tel:\s*(\d{9,10})$/)?.[1];
   return { phone, trains };
 }
 
