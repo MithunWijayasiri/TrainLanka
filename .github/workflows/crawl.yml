@@ -1,8 +1,6 @@
 name: Update timetable
 
 on:
-  schedule:
-    - cron: '30 20 * * 0' # Monday 02:00 Asia/Colombo
   workflow_dispatch:
 
 permissions:

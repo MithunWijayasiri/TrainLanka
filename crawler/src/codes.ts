@@ -26,13 +26,8 @@ export function stationCode(id: number): string {
   return ALPHA[v % 36] + ALPHA[Math.floor(v / 36) + 3] + 'a' + check(id);
 }
 
-/** Internal train ID from a station page's `/stops/{code}/...-for-{trainNo}` link. */
-export function trainIdFromStationLink(code: string): number {
-  if (code.length !== 7) throw new Error(`Unexpected train link code "${code}"`);
-  const id = dec3(reverse(code.slice(4)));
-  if (code[3] !== check(id)) throw new Error(`Check char mismatch in train link code "${code}"`);
-  return id;
+/** Internal train ID from a `/stops/{code}/...` link code. */
+export function trainIdFromStopsCode(code: string): number {
+  if (code.length !== 9) throw new Error(`Unexpected stops link code "${code}"`);
+  return dec3(code.slice(0, 3));
 }
-
-/** Internal train ID from a schedule page's stops link code. */
-export const trainIdFromStopsCode = (code: string) => dec3(code.slice(0, 3));
