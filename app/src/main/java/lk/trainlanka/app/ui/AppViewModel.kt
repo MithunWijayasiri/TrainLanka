@@ -29,6 +29,13 @@ import java.time.LocalDateTime
 
 enum class LocationProblem { DENIED, OFF, NO_FIX }
 
+/** Routes whose stations both exist in [tt]; none while it loads. */
+fun List<Route>.validIn(tt: Timetable?): List<Route> =
+    if (tt == null) emptyList() else filter { it.fromId in tt.stationsById && it.toId in tt.stationsById }
+
+/** Saved places whose station exists in [tt]; none while it loads. */
+fun Map<Place, Int>.validIn(tt: Timetable?): Map<Place, Int> = if (tt == null) emptyMap() else filterValues { it in tt.stationsById }
+
 class AppViewModel(
     app: Application,
 ) : AndroidViewModel(app) {
@@ -58,20 +65,22 @@ class AppViewModel(
 
     /** Saved routes whose stations still exist in the current timetable. */
     val starred: StateFlow<List<Route>> =
-        combine(prefs.starred, timetable) { list, tt -> valid(list, tt) }
+        combine(prefs.starred, timetable) { list, tt -> list.validIn(tt) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val recent: StateFlow<List<Route>> =
-        combine(prefs.recent, timetable) { list, tt -> valid(list, tt) }
+        combine(prefs.recent, timetable) { list, tt -> list.validIn(tt) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Saved places whose station still exists in the current timetable. */
     val places: StateFlow<Map<Place, Int>> =
-        combine(prefs.places, timetable) { map, tt -> if (tt == null) emptyMap() else map.filterValues { it in tt.stationsById } }
+        combine(prefs.places, timetable) { map, tt -> map.validIn(tt) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val checkStatus: StateFlow<CheckStatus> =
         prefs.checkStatus
             .stateIn(viewModelScope, SharingStarted.Eagerly, CheckStatus(null, false))
+
+    val pendingVersion: StateFlow<String?> = timetables.pendingVersion
 
     private val _updatedVersion = MutableStateFlow<String?>(null)
 
@@ -228,14 +237,4 @@ class AppViewModel(
     }
 
     private suspend fun refreshWidget() = RouteWidget.refresh(getApplication())
-
-    private fun valid(
-        list: List<Route>,
-        tt: Timetable?,
-    ): List<Route> =
-        if (tt == null) {
-            emptyList()
-        } else {
-            list.filter { it.fromId in tt.stationsById && it.toId in tt.stationsById }
-        }
 }

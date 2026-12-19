@@ -116,6 +116,7 @@ import lk.trainlanka.app.ui.rememberNearestStationAction
 import lk.trainlanka.app.ui.theme.AppTheme
 import lk.trainlanka.app.ui.theme.Sora
 import lk.trainlanka.app.ui.theme.isDark
+import lk.trainlanka.app.ui.validIn
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -130,19 +131,16 @@ fun HomeScreen(
     onSetPlace: (Place) -> Unit,
 ) {
     val tt by vm.timetable.collectAsStateWithLifecycle()
-    val starred by vm.starred.collectAsStateWithLifecycle()
-    val recent by vm.recent.collectAsStateWithLifecycle()
+    // VM lists catch up a dispatch after a timetable swap; re-filter so a frame never pairs the new timetable with removed stations.
+    val allStarred by vm.starred.collectAsStateWithLifecycle()
+    val allRecent by vm.recent.collectAsStateWithLifecycle()
+    val starred = allStarred.validIn(tt)
+    val recent = allRecent.validIn(tt)
     val updatedVersion by vm.updatedVersion.collectAsStateWithLifecycle()
     val locationProblem by vm.locationProblem.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.applyPendingUpdate() }
-    LaunchedEffect(updatedVersion) {
-        if (updatedVersion != null) {
-            delay(UPDATED_SNACKBAR_MILLIS)
-            vm.clearUpdatedNotice()
-        }
-    }
 
     // Local order while dragging; re-synced whenever the stored order changes.
     var starredOrder by remember(starred) { mutableStateOf(starred) }
@@ -171,6 +169,13 @@ fun HomeScreen(
             undo = null
         }
     }
+    // Counts down only while the update notice shows; Undo hides it.
+    LaunchedEffect(updatedVersion, undo) {
+        if (updatedVersion != null && undo == null) {
+            delay(UPDATED_SNACKBAR_MILLIS)
+            vm.clearUpdatedNotice()
+        }
+    }
     val remove = { route: Route ->
         scope.launch {
             val removed = vm.removeRoute(route)
@@ -178,7 +183,8 @@ fun HomeScreen(
         }
     }
 
-    val places by vm.places.collectAsStateWithLifecycle()
+    val allPlaces by vm.places.collectAsStateWithLifecycle()
+    val places = allPlaces.validIn(tt)
     var editing by remember { mutableStateOf<Place?>(null) }
     tt?.let { timetable ->
         val place = editing ?: return@let
@@ -421,9 +427,13 @@ private fun SearchCard(
     onEditPlace: (Place) -> Unit,
     onOpenRoute: (Route) -> Unit,
 ) {
-    val from by vm.from.collectAsStateWithLifecycle()
-    val to by vm.to.collectAsStateWithLifecycle()
-    val places by vm.places.collectAsStateWithLifecycle()
+    // Filtered against [tt] for the same reason as HomeScreen's lists.
+    val pickedFrom by vm.from.collectAsStateWithLifecycle()
+    val pickedTo by vm.to.collectAsStateWithLifecycle()
+    val allPlaces by vm.places.collectAsStateWithLifecycle()
+    val from = pickedFrom?.takeIf { it in tt.stationsById }
+    val to = pickedTo?.takeIf { it in tt.stationsById }
+    val places = allPlaces.validIn(tt)
     val locate = rememberNearestStationAction(vm) { found -> if (found) vm.openableRoute()?.let(onOpenRoute) }
     val picked = remember(from, to) { vm.pickedRoute() }
     val openable = remember(tt, picked) { picked?.takeIf { hasDirectTrains(tt, it) } }

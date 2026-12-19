@@ -71,6 +71,7 @@ fun SettingsScreen(
     val places by vm.places.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val status by vm.checkStatus.collectAsStateWithLifecycle()
+    val pendingVersion by vm.pendingVersion.collectAsStateWithLifecycle()
     val checking by vm.checking.collectAsStateWithLifecycle()
     val colors = AppTheme.colors
     val uriHandler = LocalUriHandler.current
@@ -128,6 +129,11 @@ fun SettingsScreen(
 
                             status.failed -> {
                                 "Last check failed ${formatCheckTime(checkedAt, settings.clock24)} ✕" to MaterialTheme.colorScheme.error
+                            }
+
+                            pendingVersion != null -> {
+                                "Checked ${formatCheckTime(checkedAt, settings.clock24)} · Update ready, applies on Home" to
+                                    MaterialTheme.colorScheme.primary
                             }
 
                             else -> {
