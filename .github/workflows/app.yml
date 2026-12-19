@@ -41,6 +41,10 @@ jobs:
         run: ./gradlew --console=plain ktlintCheck
 
       # Runs even if an earlier check failed.
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: ./gradlew --console=plain :app:testDebugUnitTest
+
       - name: Android lint
         if: ${{ !cancelled() }}
         run: ./gradlew --console=plain :app:lintRelease

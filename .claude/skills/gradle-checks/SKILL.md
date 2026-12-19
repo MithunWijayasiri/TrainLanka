@@ -1,14 +1,15 @@
 ---
 name: gradle-checks
-description: Run the Train Lanka app's CI checks and builds — ktlint, Android lint, release APK — or fix ktlint with ktlintFormat. Use when asked to run checks, lint, ktlint, build the APK, or reproduce a CI (`app.yml`) failure. Never run after edits unless asked.
+description: Run the Train Lanka app's CI checks and builds — ktlint, unit tests, Android lint, release APK — or fix ktlint with ktlintFormat. Use when asked to run checks, tests, lint, ktlint, build the APK, or reproduce a CI (`app.yml`) failure. Never run after edits unless asked.
 ---
 
 # Gradle checks
 
-Same checks as CI (`.github/workflows/app.yml`). Run as 3 separate commands, continuing even if an earlier one fails:
+Same checks as CI (`.github/workflows/app.yml`). Run as 4 separate commands, continuing even if an earlier one fails:
 
 ```bash
 ./gradlew --console=plain ktlintCheck
+./gradlew --console=plain :app:testDebugUnitTest
 ./gradlew --console=plain :app:lintRelease
 ./gradlew --console=plain :app:assembleRelease
 ```
@@ -16,9 +17,9 @@ Same checks as CI (`.github/workflows/app.yml`). Run as 3 separate commands, con
 PowerShell: use `.\gradlew.bat` instead of `./gradlew`.
 
 - APK → `app/build/outputs/apk/release/TrainLanka-<version>-release.apk`.
-- Reports → `app/build/reports/lint-results-release.html` (and `.sarif`), ktlint `app/build/reports/ktlint/` (app) and `build/reports/ktlint/` (root Gradle scripts).
+- Reports → `app/build/reports/tests/testDebugUnitTest/index.html`, `app/build/reports/lint-results-release.html` (and `.sarif`), ktlint `app/build/reports/ktlint/` (app) and `build/reports/ktlint/` (root Gradle scripts).
 - Release = R8 minify + shrinkResources. Signed with debug key unless `RELEASE_KEYSTORE*` env vars set (only `release.yml` sets them). Types R8 must not rename need `@Keep` (e.g. `PickerField`: Navigation resolves enum route args by class name).
-- No unit tests yet (`junit` declared, no `app/src/test`).
+- Unit tests live in `app/src/test` (JUnit 4, pure JVM).
 - Needs JDK 17 and `sdk.dir` in `local.properties`.
 
 ## ktlint
