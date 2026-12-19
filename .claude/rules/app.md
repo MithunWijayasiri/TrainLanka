@@ -8,7 +8,7 @@ paths:
 Single-activity Compose, no DI framework. `TrainLankaApp` holds singletons (`prefs`, `timetables`, app `scope`); access via `TrainLankaApp.from(context)`.
 
 - `data/TimetableRepository`: current timetable = newer of bundled asset and `filesDir/timetable.json`. Update check downloads to `timetable-pending.json` (never replaces current directly); `applyPending()` renames it to current. `Mutex` guards file swaps.
-  - Background (`UpdateWorker`, daily, network-constrained): download only → home banner offers Update.
+  - Background (`UpdateWorker`, daily, network-constrained): download only → applied when Home resumes (snackbar "Timetable updated (<date>)", 5 s).
   - Manual check (Settings, `AppViewModel.checkNow`): applies immediately.
   - After apply, routes/saved places/picked stations missing from new timetable are filtered (prefs kept) / cleared.
 - `data/Prefs`: DataStore; starred/recent routes stored as `"from-to,..."` strings. Recent max 3, never contains starred. Saved places (`Place`: Home/Work/Other, fixed names) = one int key per slot `place_<name>`.

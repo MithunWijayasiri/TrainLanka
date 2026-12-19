@@ -34,7 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -87,6 +86,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -101,7 +102,6 @@ import lk.trainlanka.app.domain.formatVersionDate
 import lk.trainlanka.app.domain.hasDirectTrains
 import lk.trainlanka.app.domain.nextDepartures
 import lk.trainlanka.app.ui.AppViewModel
-import lk.trainlanka.app.ui.Banner
 import lk.trainlanka.app.ui.EmptyState
 import lk.trainlanka.app.ui.LocationProblemDialog
 import lk.trainlanka.app.ui.PickerField
@@ -132,9 +132,17 @@ fun HomeScreen(
     val tt by vm.timetable.collectAsStateWithLifecycle()
     val starred by vm.starred.collectAsStateWithLifecycle()
     val recent by vm.recent.collectAsStateWithLifecycle()
-    val bannerVersion by vm.bannerVersion.collectAsStateWithLifecycle()
+    val updatedVersion by vm.updatedVersion.collectAsStateWithLifecycle()
     val locationProblem by vm.locationProblem.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.applyPendingUpdate() }
+    LaunchedEffect(updatedVersion) {
+        if (updatedVersion != null) {
+            delay(UPDATED_SNACKBAR_MILLIS)
+            vm.clearUpdatedNotice()
+        }
+    }
 
     // Local order while dragging; re-synced whenever the stored order changes.
     var starredOrder by remember(starred) { mutableStateOf(starred) }
@@ -211,16 +219,6 @@ fun HomeScreen(
                 Column {
                     Band(onOpenSettings, Modifier.overlapNext(CardOverlap), subtitle = bandSubtitle(now, starred.size))
                     SearchCard(vm, timetable, onPickStation, onSetPlace, { editing = it }, open)
-                    bannerVersion?.let { version ->
-                        Banner(
-                            icon = { Icon(Icons.Outlined.Download, contentDescription = null, Modifier.size(20.dp)) },
-                            text = "New timetable available (${formatVersionDate(version)}). You can keep using the current one.",
-                            modifier = Modifier.padding(top = 16.dp),
-                        ) {
-                            TextAction("Later") { vm.dismissUpdate(version) }
-                            TextAction("Update", underline = true) { vm.applyUpdate() }
-                        }
-                    }
                 }
             }
             if (starred.isEmpty() && recent.isEmpty()) {
@@ -264,12 +262,17 @@ fun HomeScreen(
                 .windowInsetsTopHeight(WindowInsets.safeDrawing)
                 .background(colors.band.first().second),
         )
-        undo?.let { u ->
+        val u = undo
+        if (u != null) {
             Snackbar(u.text, Modifier.align(Alignment.BottomCenter)) {
                 TextAction("Undo", underline = true, color = MaterialTheme.colorScheme.inversePrimary) {
                     undo = null
                     u.restore()
                 }
+            }
+        } else {
+            updatedVersion?.let { version ->
+                Snackbar("Timetable updated (${formatVersionDate(version)})", Modifier.align(Alignment.BottomCenter))
             }
         }
     }
@@ -319,6 +322,7 @@ private fun SwipeToRemove(
     }
 }
 
+private const val UPDATED_SNACKBAR_MILLIS = 5_000L
 private val CardOverlap = 48.dp
 private val TicketShape = RoundedCornerShape(18.dp)
 private val StubWidth = 112.dp
@@ -374,11 +378,10 @@ private fun Band(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                Modifier.size(32.dp).clip(RoundedCornerShape(3.dp)).background(colors.amber),
-            )
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(6.dp))) {
+                Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.fillMaxSize())
+            }
             Text(
                 "Train Lanka",
                 Modifier.weight(1f),

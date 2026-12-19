@@ -71,13 +71,11 @@ class AppViewModel(
     val checkStatus: StateFlow<CheckStatus> =
         prefs.checkStatus
             .stateIn(viewModelScope, SharingStarted.Eagerly, CheckStatus(null, false))
-    val pendingVersion: StateFlow<String?> = timetables.pendingVersion
 
-    /** Pending version to announce in the home banner, unless dismissed. */
-    val bannerVersion: StateFlow<String?> =
-        combine(pendingVersion, prefs.dismissedUpdate) { pending, dismissed ->
-            pending?.takeIf { it != dismissed }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val _updatedVersion = MutableStateFlow<String?>(null)
+
+    /** Version just auto-applied on Home resume, cleared once its snackbar hides. */
+    val updatedVersion: StateFlow<String?> = _updatedVersion.asStateFlow()
 
     private val _from = MutableStateFlow<Int?>(null)
     val from: StateFlow<Int?> = _from.asStateFlow()
@@ -173,9 +171,18 @@ class AppViewModel(
 
     fun toggleTrainType(type: String) = viewModelScope.launch { prefs.toggleTrainType(type) }
 
-    fun dismissUpdate(version: String) = viewModelScope.launch { prefs.dismissUpdate(version) }
+    /** Applies a pending timetable on Home resume (so open screens never see a swap mid-session). */
+    fun applyPendingUpdate() =
+        viewModelScope.launch {
+            timetables.await()
+            if (timetables.pendingVersion.value == null) return@launch
+            val version = applyPending() ?: return@launch
+            _updatedVersion.value = version
+        }
 
-    fun applyUpdate() = viewModelScope.launch { applyPending() }
+    fun clearUpdatedNotice() {
+        _updatedVersion.value = null
+    }
 
     /** User-started check: a newer timetable is applied right away. Returns false on failure. */
     suspend fun checkNow(): Boolean {
@@ -201,12 +208,13 @@ class AppViewModel(
     }
 
     /** Applies the pending timetable and clears picked stations it no longer has. */
-    private suspend fun applyPending() {
-        timetables.applyPending()
+    private suspend fun applyPending(): String? {
+        val version = timetables.applyPending() ?: return null
         val tt = timetables.await()
         if (_from.value !in tt.stationsById) _from.value = null
         if (_to.value !in tt.stationsById) _to.value = null
         refreshWidget()
+        return version
     }
 
     private suspend fun refreshWidget() = RouteWidget.refresh(getApplication())

@@ -11,7 +11,7 @@ import androidx.work.WorkerParameters
 import lk.trainlanka.app.TrainLankaApp
 import java.util.concurrent.TimeUnit
 
-/** Daily background check; a newer timetable is only downloaded, the user applies it from the banner. */
+/** Daily background check; a newer timetable is stored as pending and applied when Home next resumes. */
 class UpdateWorker(
     context: Context,
     params: WorkerParameters,

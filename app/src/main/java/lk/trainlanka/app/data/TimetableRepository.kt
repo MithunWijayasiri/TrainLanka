@@ -107,15 +107,16 @@ class TimetableRepository(
         return result
     }
 
-    /** Switches to the pending timetable. */
-    suspend fun applyPending() =
+    /** Switches to the pending timetable. Returns its version, or null if none was pending. */
+    suspend fun applyPending(): String? =
         mutex.withLock {
             withContext(Dispatchers.IO) {
-                if (!pendingFile.exists()) return@withContext
+                if (!pendingFile.exists()) return@withContext null
                 val tt = Timetable.parse(pendingFile.readText())
                 check(pendingFile.renameTo(currentFile)) { "Could not apply downloaded timetable" }
                 _timetable.value = tt
                 _pendingVersion.value = null
+                tt.version
             }
         }
 

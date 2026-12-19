@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -225,16 +226,15 @@ fun RowScope.Segment(
     label: String,
     selected: Boolean,
     sub: String? = null,
-    enabled: Boolean = true,
     dropdown: Boolean = false,
     role: Role = Role.RadioButton,
     onClick: () -> Unit,
 ) {
     val color =
-        when {
-            !enabled -> AppTheme.colors.faint
-            selected -> MaterialTheme.colorScheme.onSecondaryContainer
-            else -> MaterialTheme.colorScheme.onSurface
+        if (selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
         }
     Row(
         Modifier
@@ -242,7 +242,7 @@ fun RowScope.Segment(
             .fillMaxHeight()
             .clip(RoundedCornerShape(22.dp))
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .selectable(selected, enabled = enabled, role = role, onClick = onClick)
+            .selectable(selected, role = role, onClick = onClick)
             .padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -261,7 +261,7 @@ fun RowScope.Segment(
     }
 }
 
-/** Text action used in banners and snackbars. */
+/** Text action used in snackbars. */
 @Composable
 fun TextAction(
     text: String,
@@ -290,14 +290,19 @@ const val SNACKBAR_MILLIS = 6_000L
 fun Snackbar(
     text: String,
     modifier: Modifier = Modifier,
-    action: @Composable RowScope.() -> Unit,
+    action: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
         modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, bottom = 40.dp)
             .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(6.dp))
-            .padding(start = 16.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
+            .padding(
+                start = 16.dp,
+                top = if (action == null) 14.dp else 6.dp,
+                end = if (action == null) 16.dp else 6.dp,
+                bottom = if (action == null) 14.dp else 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -308,38 +313,20 @@ fun Snackbar(
             fontSize = 14.sp,
             lineHeight = 19.sp,
         )
-        action()
+        action?.invoke(this)
     }
 }
 
-/** Amber notice with actions, pushed inline (not overlaid). */
-@Composable
-fun Banner(
-    icon: @Composable () -> Unit,
-    text: String,
-    modifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit,
-) {
-    Column(
-        modifier.fillMaxWidth().background(AppTheme.colors.banner).padding(start = 12.dp, end = 4.dp, top = 10.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 8.dp)) {
-            icon()
-            Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.onSurface)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, content = actions)
-    }
-}
-
-/** App icon on its amber tile, used in empty states. */
+/** App icon tile, used in empty states. */
 @Composable
 fun AppIconTile() {
     Box(
         Modifier.size(width = 120.dp, height = 96.dp).clip(RoundedCornerShape(12.dp)).background(AppTheme.colors.card),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(AppTheme.colors.amber)) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.size(72.dp))
+        Box(Modifier.size(72.dp).clip(RoundedCornerShape(18.dp))) {
+            Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, Modifier.fillMaxSize())
+            Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.fillMaxSize())
         }
     }
 }
