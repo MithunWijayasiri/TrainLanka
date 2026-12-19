@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/icon.png" width="64" height="64" alt="">
+  <img src="site/favicon.svg" width="64" height="64" alt="">
 </p>
 
 <h1 align="center">Train Lanka</h1>

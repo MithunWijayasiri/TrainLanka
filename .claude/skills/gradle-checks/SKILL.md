@@ -5,7 +5,7 @@ description: Run the Train Lanka app's CI checks and builds — ktlint, Android 
 
 # Gradle checks
 
-Same checks as CI (`.github/workflows/app.yml`). Run as 3 separate commands so each reports on its own:
+Same checks as CI (`.github/workflows/app.yml`). Run as 3 separate commands, continuing even if an earlier one fails:
 
 ```bash
 ./gradlew --console=plain ktlintCheck
@@ -13,7 +13,10 @@ Same checks as CI (`.github/workflows/app.yml`). Run as 3 separate commands so e
 ./gradlew --console=plain :app:assembleRelease
 ```
 
+PowerShell: use `.\gradlew.bat` instead of `./gradlew`.
+
 - APK → `app/build/outputs/apk/release/TrainLanka-<version>-release.apk`.
+- Reports → `app/build/reports/lint-results-release.html` (and `.sarif`), ktlint `app/build/reports/ktlint/` (app) and `build/reports/ktlint/` (root Gradle scripts).
 - Release = R8 minify + shrinkResources. Signed with debug key unless `RELEASE_KEYSTORE*` env vars set (only `release.yml` sets them). Types R8 must not rename need `@Keep` (e.g. `PickerField`: Navigation resolves enum route args by class name).
 - No unit tests yet (`junit` declared, no `app/src/test`).
 - Needs JDK 17 and `sdk.dir` in `local.properties`.
@@ -21,11 +24,11 @@ Same checks as CI (`.github/workflows/app.yml`). Run as 3 separate commands so e
 ## ktlint
 
 - No baseline: all code is `ktlintFormat`-clean, so any violation fails `ktlintCheck`.
-- Fix → `./gradlew --console=plain ktlintFormat`. Run before committing.
+- Fix → `./gradlew --console=plain ktlintFormat`. Run before committing, **never** while uncommitted `debugLog` lines exist (it wraps long calls and breaks `debug-logs` line-based removal).
 - `.editorconfig`: function naming rule ignores `@Composable`.
 
 ## Debug code
 
 - Working tree may hold uncommitted `debugLog` lines (`debug-logs` skill); checks run on them as-is, CI only on committed code.
-- Local failures only in uncommitted debug code (e.g. lint `RestrictedApi` on `nav.currentBackStack` in `AppNav.kt` debug block, ktlint in `DebugLog.kt`) → not real. Committed debug code fails CI like any other code.
+- Local failures only in uncommitted debug code (e.g. lint `RestrictedApi` on `nav.currentBackStack` in `AppNav.kt` debug block, ktlint line-length on long `debugLog(...)` calls) → not real. Committed debug code fails CI like any other code.
 - CI-equivalent run → debug-free `git worktree` of the branch (copy `local.properties` into it).

@@ -46,7 +46,6 @@ import lk.trainlanka.app.data.Place
 import lk.trainlanka.app.data.ThemeMode
 import lk.trainlanka.app.data.Timetable
 import lk.trainlanka.app.domain.formatCheckTime
-import lk.trainlanka.app.domain.formatVersionDate
 import lk.trainlanka.app.ui.AppViewModel
 import lk.trainlanka.app.ui.OutlinedPill
 import lk.trainlanka.app.ui.PlaceIcon
@@ -104,12 +103,6 @@ fun SettingsScreen(
 
                 SectionLabel("SAVED PLACES", Modifier.padding(top = 8.dp))
                 SavedPlaces(tt, places, onSet = onSetPlace, onClear = { vm.clearPlace(it) })
-                Text(
-                    "Tap a saved place on Home to make it your destination.",
-                    Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-                    color = colors.muted,
-                    fontSize = 13.sp,
-                )
 
                 SectionLabel("TIME FORMAT", Modifier.padding(top = 8.dp))
                 OptionBar {
@@ -122,29 +115,11 @@ fun SettingsScreen(
                     Segment("Compact", !settings.hideFiltered, sub = "Greyed out") { vm.setHideFiltered(false) }
                     Segment("Hide", settings.hideFiltered, sub = "Not shown") { vm.setHideFiltered(true) }
                 }
-                Text(
-                    if (settings.hideFiltered) {
-                        "Trains you switch off on Results are removed from the list."
-                    } else {
-                        "Trains you switch off on Results stay in the list, small and grey."
-                    },
-                    Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-                    color = colors.muted,
-                    fontSize = 13.sp,
-                )
-
-                SectionLabel("LANGUAGE", Modifier.padding(top = 8.dp))
-                OptionBar {
-                    Segment("English", selected = true) {}
-                    Segment("සිංහල", selected = false, sub = "Soon", enabled = false) {}
-                    Segment("தமிழ்", selected = false, sub = "Soon", enabled = false) {}
-                }
                 Divider(Modifier.padding(top = 20.dp))
 
                 SectionLabel("TIMETABLE DATA")
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Version ${version.replace('-', '.')}", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                    Text("Timetable dated ${formatVersionDate(version)} · stored offline", color = colors.muted, fontSize = 13.sp)
                     val checkedAt = status.at
                     val (statusText, statusColor) =
                         when {
@@ -157,12 +132,12 @@ fun SettingsScreen(
                             }
 
                             pendingVersion != null -> {
-                                "Last checked ${formatCheckTime(checkedAt, settings.clock24)} · New timetable available" to
+                                "Checked ${formatCheckTime(checkedAt, settings.clock24)} · Update ready, applies on Home" to
                                     MaterialTheme.colorScheme.primary
                             }
 
                             else -> {
-                                "Last checked ${formatCheckTime(checkedAt, settings.clock24)} · Up to date ✓" to
+                                "Checked ${formatCheckTime(checkedAt, settings.clock24)} · Up to date ✓" to
                                     MaterialTheme.colorScheme.primary
                             }
                         }
@@ -174,18 +149,17 @@ fun SettingsScreen(
                 Divider()
 
                 SectionLabel("ABOUT")
-                Column(
+                Text(
+                    "View on GitHub",
                     Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button) { uriHandler.openUri(GITHUB_URL) }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text("View on GitHub", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                    Text(GITHUB_URL.removePrefix("https://"), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
-                }
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 16.sp,
+                )
                 Text(
-                    "App version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    "App version ${BuildConfig.VERSION_NAME}",
                     Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
                     color = colors.muted,
                     fontSize = 14.sp,

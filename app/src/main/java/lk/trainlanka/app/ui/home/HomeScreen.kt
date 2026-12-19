@@ -34,7 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -87,6 +86,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -101,7 +102,6 @@ import lk.trainlanka.app.domain.formatVersionDate
 import lk.trainlanka.app.domain.hasDirectTrains
 import lk.trainlanka.app.domain.nextDepartures
 import lk.trainlanka.app.ui.AppViewModel
-import lk.trainlanka.app.ui.Banner
 import lk.trainlanka.app.ui.EmptyState
 import lk.trainlanka.app.ui.LocationProblemDialog
 import lk.trainlanka.app.ui.PickerField
@@ -116,6 +116,7 @@ import lk.trainlanka.app.ui.rememberNearestStationAction
 import lk.trainlanka.app.ui.theme.AppTheme
 import lk.trainlanka.app.ui.theme.Sora
 import lk.trainlanka.app.ui.theme.isDark
+import lk.trainlanka.app.ui.validIn
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -130,11 +131,16 @@ fun HomeScreen(
     onSetPlace: (Place) -> Unit,
 ) {
     val tt by vm.timetable.collectAsStateWithLifecycle()
-    val starred by vm.starred.collectAsStateWithLifecycle()
-    val recent by vm.recent.collectAsStateWithLifecycle()
-    val bannerVersion by vm.bannerVersion.collectAsStateWithLifecycle()
+    // VM lists catch up a dispatch after a timetable swap; re-filter so a frame never pairs the new timetable with removed stations.
+    val allStarred by vm.starred.collectAsStateWithLifecycle()
+    val allRecent by vm.recent.collectAsStateWithLifecycle()
+    val starred = allStarred.validIn(tt)
+    val recent = allRecent.validIn(tt)
+    val updatedVersion by vm.updatedVersion.collectAsStateWithLifecycle()
     val locationProblem by vm.locationProblem.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.applyPendingUpdate() }
 
     // Local order while dragging; re-synced whenever the stored order changes.
     var starredOrder by remember(starred) { mutableStateOf(starred) }
@@ -151,8 +157,11 @@ fun HomeScreen(
         }
 
     val open = { route: Route ->
-        vm.openRoute(route)
-        onOpenRoute(route)
+        // A route picked mid-swap may lose a station and crash Results; once applied, Home redraws and the next tap works.
+        if (!vm.isApplyingUpdate) {
+            vm.openRoute(route)
+            onOpenRoute(route)
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -163,6 +172,13 @@ fun HomeScreen(
             undo = null
         }
     }
+    // Counts down only while the update notice shows; Undo hides it.
+    LaunchedEffect(updatedVersion, undo) {
+        if (updatedVersion != null && undo == null) {
+            delay(UPDATED_SNACKBAR_MILLIS)
+            vm.clearUpdatedNotice()
+        }
+    }
     val remove = { route: Route ->
         scope.launch {
             val removed = vm.removeRoute(route)
@@ -170,7 +186,8 @@ fun HomeScreen(
         }
     }
 
-    val places by vm.places.collectAsStateWithLifecycle()
+    val allPlaces by vm.places.collectAsStateWithLifecycle()
+    val places = allPlaces.validIn(tt)
     var editing by remember { mutableStateOf<Place?>(null) }
     tt?.let { timetable ->
         val place = editing ?: return@let
@@ -211,16 +228,6 @@ fun HomeScreen(
                 Column {
                     Band(onOpenSettings, Modifier.overlapNext(CardOverlap), subtitle = bandSubtitle(now, starred.size))
                     SearchCard(vm, timetable, onPickStation, onSetPlace, { editing = it }, open)
-                    bannerVersion?.let { version ->
-                        Banner(
-                            icon = { Icon(Icons.Outlined.Download, contentDescription = null, Modifier.size(20.dp)) },
-                            text = "New timetable available (${formatVersionDate(version)}). You can keep using the current one.",
-                            modifier = Modifier.padding(top = 16.dp),
-                        ) {
-                            TextAction("Later") { vm.dismissUpdate(version) }
-                            TextAction("Update", underline = true) { vm.applyUpdate() }
-                        }
-                    }
                 }
             }
             if (starred.isEmpty() && recent.isEmpty()) {
@@ -264,12 +271,17 @@ fun HomeScreen(
                 .windowInsetsTopHeight(WindowInsets.safeDrawing)
                 .background(colors.band.first().second),
         )
-        undo?.let { u ->
+        val u = undo
+        if (u != null) {
             Snackbar(u.text, Modifier.align(Alignment.BottomCenter)) {
                 TextAction("Undo", underline = true, color = MaterialTheme.colorScheme.inversePrimary) {
                     undo = null
                     u.restore()
                 }
+            }
+        } else {
+            updatedVersion?.let { version ->
+                Snackbar("Timetable updated (${formatVersionDate(version)})", Modifier.align(Alignment.BottomCenter))
             }
         }
     }
@@ -319,6 +331,7 @@ private fun SwipeToRemove(
     }
 }
 
+private const val UPDATED_SNACKBAR_MILLIS = 5_000L
 private val CardOverlap = 48.dp
 private val TicketShape = RoundedCornerShape(18.dp)
 private val StubWidth = 112.dp
@@ -374,11 +387,10 @@ private fun Band(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = null,
-                Modifier.size(32.dp).clip(RoundedCornerShape(3.dp)).background(colors.amber),
-            )
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(6.dp))) {
+                Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, Modifier.fillMaxSize())
+                Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.fillMaxSize())
+            }
             Text(
                 "Train Lanka",
                 Modifier.weight(1f),
@@ -418,9 +430,13 @@ private fun SearchCard(
     onEditPlace: (Place) -> Unit,
     onOpenRoute: (Route) -> Unit,
 ) {
-    val from by vm.from.collectAsStateWithLifecycle()
-    val to by vm.to.collectAsStateWithLifecycle()
-    val places by vm.places.collectAsStateWithLifecycle()
+    // Filtered against [tt] for the same reason as HomeScreen's lists.
+    val pickedFrom by vm.from.collectAsStateWithLifecycle()
+    val pickedTo by vm.to.collectAsStateWithLifecycle()
+    val allPlaces by vm.places.collectAsStateWithLifecycle()
+    val from = pickedFrom?.takeIf { it in tt.stationsById }
+    val to = pickedTo?.takeIf { it in tt.stationsById }
+    val places = allPlaces.validIn(tt)
     val locate = rememberNearestStationAction(vm) { found -> if (found) vm.openableRoute()?.let(onOpenRoute) }
     val picked = remember(from, to) { vm.pickedRoute() }
     val openable = remember(tt, picked) { picked?.takeIf { hasDirectTrains(tt, it) } }

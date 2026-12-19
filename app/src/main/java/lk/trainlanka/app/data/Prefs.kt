@@ -79,7 +79,6 @@ class Prefs(
             )
         }
     val checkStatus: Flow<CheckStatus> = store.data.map { CheckStatus(it[CHECK_AT], it[CHECK_FAILED] ?: false) }
-    val dismissedUpdate: Flow<String?> = store.data.map { it[DISMISSED_UPDATE] }
 
     /** Station id per saved place; unset places are absent. */
     val places: Flow<Map<Place, Int>> =
@@ -157,8 +156,6 @@ class Prefs(
         it[CHECK_FAILED] = failed
     }
 
-    suspend fun dismissUpdate(version: String) = store.edit { it[DISMISSED_UPDATE] = version }
-
     suspend fun setPlace(
         place: Place,
         stationId: Int,
@@ -176,7 +173,6 @@ class Prefs(
         val UNSELECTED_TYPES = stringSetPreferencesKey("unselected_types")
         val CHECK_AT = longPreferencesKey("check_at")
         val CHECK_FAILED = booleanPreferencesKey("check_failed")
-        val DISMISSED_UPDATE = stringPreferencesKey("dismissed_update")
 
         fun routes(value: String?): List<Route> = value?.split(',')?.filter(String::isNotEmpty)?.map(Route::parse) ?: emptyList()
 

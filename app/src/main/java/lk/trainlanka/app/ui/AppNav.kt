@@ -1,6 +1,9 @@
 package lk.trainlanka.app.ui
 
 import android.content.Intent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
@@ -35,7 +38,13 @@ fun AppNav(
     val nav = rememberNavController()
     LaunchedEffect(nav) { launches.collect { openFromWidget(vm, nav, it) } }
 
-    NavHost(nav, startDestination = HomeDest) {
+    NavHost(
+        nav,
+        startDestination = HomeDest,
+        // Match popEnter/popExit fade instead of navigation's default scaleOut predictive back.
+        predictivePopEnterTransition = { fadeIn(tween(700)) },
+        predictivePopExitTransition = { fadeOut(tween(700)) },
+    ) {
         val setPlace = { entry: NavBackStackEntry, place: Place -> entry.ifResumed { nav.navigate(PlacePickerDest(place)) } }
         composable<HomeDest> { entry ->
             HomeScreen(
@@ -106,6 +115,9 @@ private suspend fun openFromWidget(
     intent: Intent,
 ) {
     if (!intent.hasExtra(EXTRA_FROM)) return
+    // Wait for the first load so an apply Home starts meanwhile exists to join; then open on the timetable it leaves.
+    vm.timetable.filterNotNull().first()
+    vm.awaitPendingUpdate()
     val tt = vm.timetable.filterNotNull().first()
     val route = Route(intent.getIntExtra(EXTRA_FROM, 0), intent.getIntExtra(EXTRA_TO, 0))
     if (route.fromId !in tt.stationsById || route.toId !in tt.stationsById) return

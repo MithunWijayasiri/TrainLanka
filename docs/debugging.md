@@ -25,7 +25,7 @@ Crashes are logged by Android (`FATAL EXCEPTION`), not under this tag → also c
 Removal must be deleting marked lines only — nothing to rewrite or restore.
 
 - **Add-only.** Insert new lines; never edit, split or restructure existing ones. A log needing a rewrite → log just before/after, or skip.
-- **One line per call.** `debugLog(message, error = null)` from `app/src/main/java/lk/trainlanka/app/DebugLog.kt`, whole call on one line. Never `android.util.Log` elsewhere.
+- **One line per call.** `debugLog(message, error = null)` from `app/src/main/java/lk/trainlanka/app/DebugLog.kt`, whole call on one line (never run `ktlintFormat` while debug logs exist, or it wraps calls and breaks line-based removal). Never `android.util.Log` elsewhere.
 - **Never load-bearing.** Not the only statement of a branch/lambda/body, not inside an expression, not in a brace-less `if`/`else`. Deleting the line must leave valid, same-behavior code.
 - **Mark other debug code** (effect, listener, variable, import): wrap in `// debug-log start` … `// debug-log end`, or end the line with `// debug-log`.
 - Message: area prefix + what happened + key values, e.g. `"Widget update: route $route, ${trips.size} trips"`. Pass caught exceptions as `error`. Never log the user's location (lat/lng) or other personal data.
@@ -42,6 +42,8 @@ Removal must be deleting marked lines only — nothing to rewrite or restore.
 grep -rn "debugLog\|debug-log" app/src
 ```
 
+PowerShell: `Get-ChildItem -Recurse app\src -File | Select-String "debugLog|debug-log"`
+
 ### Remove
 
 1. Delete every line containing `debugLog` (calls + imports).
@@ -53,7 +55,9 @@ grep -rn "debugLog\|debug-log" app/src
 grep -rn "debugLog\|DebugLog\|debug-log" app/src
 ```
 
-5. `git diff` of app code must show deletions only (else a rule was broken when adding). Then build.
+PowerShell: `Get-ChildItem -Recurse app\src -File | Select-String "debugLog|DebugLog|debug-log"`
+
+5. For debug-log changes, `git diff` of app code must show deletions only (`DebugLog.kt` is untracked; else a rule was broken when adding). Then build.
 
 ## Developer options (ColorOS)
 
