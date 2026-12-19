@@ -363,6 +363,8 @@ private fun ResultsList(
         }
     }
 
+    val departed = visible(data.departed)
+
     LazyColumn(
         modifier,
         contentPadding =
@@ -371,7 +373,7 @@ private fun ResultsList(
             ),
     ) {
         if (showEarlier) {
-            items(data.departed, key = { key("d", it) }) { DepartedRow(it, clock24) }
+            items(departed, key = { key("d", it) }) { DepartedRow(it, clock24) }
         }
         val hero = data.hero
         if (hero == null) {
@@ -406,9 +408,9 @@ private fun ResultsList(
                 }
             }
         }
-        if (data.departed.isNotEmpty()) {
+        if (departed.isNotEmpty()) {
             item(key = "earlier-link") {
-                val n = data.departed.size
+                val n = departed.size
                 Box(
                     Modifier
                         .fillMaxWidth()
