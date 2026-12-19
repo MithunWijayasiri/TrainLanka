@@ -95,7 +95,8 @@ sealed interface PickTarget {
 }
 
 /**
- * A search field pick ends with [onOpenRoute] instead of [onDone] once both stations are set and have direct trains.
+ * A search field pick ends with [onOpenRoute] instead of [onDone] once both stations are set and have direct trains,
+ * unless a timetable update is applying.
  * A saved place pick always ends with [onDone].
  */
 @Composable
@@ -110,7 +111,8 @@ fun PickerScreen(
     val places by vm.places.collectAsStateWithLifecycle()
 
     fun finish(picked: Boolean) {
-        val route = vm.openableRoute()?.takeIf { picked }
+        // Mid-swap, return to Home instead: Results could open on a station the new timetable drops.
+        val route = vm.openableRoute()?.takeIf { picked && !vm.isApplyingUpdate }
         if (route == null) onDone() else onOpenRoute(route)
     }
 
