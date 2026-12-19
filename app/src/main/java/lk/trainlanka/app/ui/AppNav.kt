@@ -115,6 +115,9 @@ private suspend fun openFromWidget(
     intent: Intent,
 ) {
     if (!intent.hasExtra(EXTRA_FROM)) return
+    // Wait for the first load so an apply Home starts meanwhile exists to join; then open on the timetable it leaves.
+    vm.timetable.filterNotNull().first()
+    vm.awaitPendingUpdate()
     val tt = vm.timetable.filterNotNull().first()
     val route = Route(intent.getIntExtra(EXTRA_FROM, 0), intent.getIntExtra(EXTRA_TO, 0))
     if (route.fromId !in tt.stationsById || route.toId !in tt.stationsById) return

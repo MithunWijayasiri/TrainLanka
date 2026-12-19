@@ -3,6 +3,7 @@ package lk.trainlanka.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -171,14 +172,23 @@ class AppViewModel(
 
     fun toggleTrainType(type: String) = viewModelScope.launch { prefs.toggleTrainType(type) }
 
+    private var applyJob: Job? = null
+
     /** Applies a pending timetable on Home resume (so open screens never see a swap mid-session). */
-    fun applyPendingUpdate() =
-        viewModelScope.launch {
-            timetables.await()
-            if (timetables.pendingVersion.value == null) return@launch
-            val version = applyPending() ?: return@launch
-            _updatedVersion.value = version
-        }
+    fun applyPendingUpdate() {
+        applyJob =
+            viewModelScope.launch {
+                timetables.await()
+                if (timetables.pendingVersion.value == null) return@launch
+                val version = applyPending() ?: return@launch
+                _updatedVersion.value = version
+            }
+    }
+
+    /** Waits for an apply started by Home, so a widget launch never opens a screen on the timetable about to be replaced. */
+    suspend fun awaitPendingUpdate() {
+        applyJob?.join()
+    }
 
     fun clearUpdatedNotice() {
         _updatedVersion.value = null

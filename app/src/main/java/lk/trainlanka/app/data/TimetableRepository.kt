@@ -112,8 +112,17 @@ class TimetableRepository(
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 if (!pendingFile.exists()) return@withContext null
-                val tt = Timetable.parse(pendingFile.readText())
-                check(pendingFile.renameTo(currentFile)) { "Could not apply downloaded timetable" }
+                val tt =
+                    try {
+                        Timetable.parse(pendingFile.readText()).also {
+                            check(pendingFile.renameTo(currentFile)) { "Could not apply downloaded timetable" }
+                        }
+                    } catch (e: Exception) {
+                        // Drop it so the next Home resume doesn't fail on the same file.
+                        pendingFile.delete()
+                        _pendingVersion.value = null
+                        throw e
+                    }
                 _timetable.value = tt
                 _pendingVersion.value = null
                 tt.version
