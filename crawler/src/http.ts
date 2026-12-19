@@ -34,6 +34,8 @@ function startBrowser() {
   const child = spawn('python3', [fileURLToPath(new URL('../browser.py', import.meta.url))], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
+  // A write to an exited child emits EPIPE; the EOF on stdout reports it as 'browser helper exited'.
+  child.stdin.on('error', () => {});
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   return { stdin: child.stdin, lines, kill: () => child.kill() };
 }
