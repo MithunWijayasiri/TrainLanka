@@ -47,7 +47,10 @@ async function browserGet(url: URL): Promise<Reply> {
   helper ??= startBrowser();
   helper.stdin.write(JSON.stringify({ url: url.href }) + '\n');
   const { value } = await helper.lines.next();
-  if (value === undefined) throw new Error('browser helper exited');
+  if (value === undefined) {
+    helper = undefined; // exited: the retry starts a fresh one instead of reusing the dead child
+    throw new Error('browser helper exited');
+  }
   const reply = JSON.parse(value);
   if (reply.error) throw new Error(reply.error);
   return reply;
