@@ -157,8 +157,11 @@ fun HomeScreen(
         }
 
     val open = { route: Route ->
-        vm.openRoute(route)
-        onOpenRoute(route)
+        // A route picked mid-swap may lose a station and crash Results; once applied, Home redraws and the next tap works.
+        if (!vm.isApplyingUpdate) {
+            vm.openRoute(route)
+            onOpenRoute(route)
+        }
     }
 
     val scope = rememberCoroutineScope()

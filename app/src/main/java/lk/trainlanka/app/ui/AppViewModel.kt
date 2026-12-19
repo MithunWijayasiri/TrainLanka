@@ -183,6 +183,9 @@ class AppViewModel(
 
     private var applyJob: Job? = null
 
+    /** True while an apply started by [applyPendingUpdate] may still swap the timetable. */
+    val isApplyingUpdate: Boolean get() = applyJob?.isActive == true
+
     /** Applies a pending timetable on Home resume (so open screens never see a swap mid-session). */
     fun applyPendingUpdate() {
         applyJob =
