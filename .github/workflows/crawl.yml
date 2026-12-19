@@ -1,6 +1,8 @@
 name: Update timetable
 
 on:
+  schedule:
+    - cron: '30 20 * * 0' # Monday 02:00 Asia/Colombo
   workflow_dispatch:
 
 permissions:
@@ -14,7 +16,7 @@ jobs:
   # No write token here: npm dependencies run in this job.
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,10 +31,24 @@ jobs:
       - run: npm ci
         working-directory: crawler
 
-      - run: npm run crawl
+      # Plain fetch gets a Cloudflare challenge on GitHub-hosted runners; browser.py loads pages instead.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install browser
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install invisible-playwright==0.64.1
+          "$RUNNER_TEMP/venv/bin/invisible-playwright" fetch
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      # The browser launches headed, so it needs a virtual display.
+      - run: xvfb-run -a npm run crawl
         working-directory: crawler
         env:
           SOURCE_URL: ${{ secrets.SOURCE_URL }}
+          USE_BROWSER: '1'
 
       - uses: actions/upload-artifact@v7
         with:

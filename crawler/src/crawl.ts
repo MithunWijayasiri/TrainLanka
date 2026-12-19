@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { routeCode, stationCode, stopsCode, trainIdFromStopsCode } from './codes.ts';
-import { get, requestsMade } from './http.ts';
+import { closeBrowser, get, requestsMade } from './http.ts';
 import { parseScheduleTypes, parseStationList, parseStationPage, parseStops } from './parse.ts';
 import { loadProvinces, provinceOf } from './province.ts';
 
@@ -182,6 +182,8 @@ const trainsOut = [...trains.values()]
   .filter((t) => routes.has(t.id) && types.has(t.id))
   .map((t) => ({ id: t.id, no: t.no, type: types.get(t.id)!, days: t.days, stops: routes.get(t.id)! }))
   .sort((a, b) => a.stops[0][2] - b.stops[0][2] || a.no.localeCompare(b.no));
+
+closeBrowser();
 
 if (errors.length) {
   console.error(`${errors.length} errors:\n${errors.join('\n')}`);
