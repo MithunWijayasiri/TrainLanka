@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Locale
 
 class FormatTest {
     @Test
@@ -33,6 +34,18 @@ class FormatTest {
     }
 
     @Test
+    fun formatDurationUsesAsciiDigitsRegardlessOfDefaultLocale() {
+        val prev = Locale.getDefault(Locale.Category.FORMAT)
+        Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG"))
+        try {
+            assertEquals("1h 00m", formatDuration(60))
+            assertEquals("2h 05m", formatDuration(125))
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, prev)
+        }
+    }
+
+    @Test
     fun formatCountdownHandlesNowMinutesAndHours() {
         val now = LocalDateTime.of(2026, 12, 21, 10, 0)
 
@@ -51,7 +64,7 @@ class FormatTest {
 
     @Test
     fun formatCheckTimeUsesTodayYesterdayOrDate() {
-        val today = nowInColombo().toLocalDate()
+        val today = LocalDate.of(2026, 12, 21)
         val todayMillis =
             today
                 .atTime(6, 12)
@@ -65,21 +78,16 @@ class FormatTest {
                 .atZone(COLOMBO)
                 .toInstant()
                 .toEpochMilli()
-        val olderDate = today.minusDays(5)
         val olderMillis =
-            olderDate
+            LocalDate
+                .of(2026, 12, 16)
                 .atTime(9, 5)
                 .atZone(COLOMBO)
                 .toInstant()
                 .toEpochMilli()
 
-        val expectedOlder =
-            olderDate.format(
-                java.time.format.DateTimeFormatter
-                    .ofPattern("d MMM", java.util.Locale.ENGLISH),
-            )
-        assertEquals("today 06:12", formatCheckTime(todayMillis, clock24 = true))
-        assertEquals("yesterday 6:30 PM", formatCheckTime(yesterdayMillis, clock24 = false))
-        assertEquals("$expectedOlder 09:05", formatCheckTime(olderMillis, clock24 = true))
+        assertEquals("today 06:12", formatCheckTime(todayMillis, clock24 = true, today = today))
+        assertEquals("yesterday 6:30 PM", formatCheckTime(yesterdayMillis, clock24 = false, today = today))
+        assertEquals("16 Dec 09:05", formatCheckTime(olderMillis, clock24 = true, today = today))
     }
 }

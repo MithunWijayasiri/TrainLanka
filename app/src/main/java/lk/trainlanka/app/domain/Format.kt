@@ -28,7 +28,7 @@ fun formatMinutes(
 fun formatDuration(minutes: Long): String =
     when {
         minutes < 60 -> "${minutes}m"
-        else -> "${minutes / 60}h %02dm".format(minutes % 60)
+        else -> String.format(Locale.ENGLISH, "${minutes / 60}h %02dm", minutes % 60)
     }
 
 /** "in 15 min", "in 1h 50m", "now". */
@@ -54,9 +54,9 @@ fun formatVersionDate(version: String): String = LocalDate.parse(version).format
 fun formatCheckTime(
     epochMillis: Long,
     clock24: Boolean,
+    today: LocalDate = nowInColombo().toLocalDate(),
 ): String {
     val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(epochMillis), COLOMBO)
-    val today = nowInColombo().toLocalDate()
     val day =
         when (at.toLocalDate()) {
             today -> "today"
